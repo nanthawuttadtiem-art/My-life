@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Life Upgrade App Pro</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root { --primary: #4facfe; --secondary: #00f2fe; --dark: #333; --light: #f4f7f6; --success: #28a745; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; margin: 0; background: linear-gradient(135deg, var(--primary), var(--secondary)); min-height: 100vh; display: flex; flex-direction: column; align-items: center; }
+        .top-title { color: white; padding: 20px; font-size: 24px; font-weight: bold; }
+        .container { width: 90%; max-width: 450px; background: white; padding: 25px; border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.2); margin-bottom: 20px; }
+        input, select, button { width: 100%; padding: 12px; margin-top: 10px; border-radius: 10px; border: 1px solid #ddd; box-sizing: border-box; font-size: 16px; }
+        button { background: var(--primary); color: white; border: none; cursor: pointer; font-weight: bold; }
+        button:hover { opacity: 0.9; }
+        .btn-secondary { background: #6c757d; }
+        .btn-add { background: var(--success); margin-top: 5px; }
+        .card { background: #f8f9fa; padding: 15px; margin: 10px 0; border-radius: 12px; border-left: 5px solid var(--primary); cursor: pointer; }
+        .page { display: none; }
+        .active { display: block; }
+        .summary-box { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; }
+        .stat { background: #eee; padding: 10px; border-radius: 8px; text-align: center; font-size: 14px; }
+        .history-item { font-size: 13px; padding: 8px; border-bottom: 1px solid #eee; }
+        canvas { margin-top: 20px; max-width: 100%; }
+    </style>
+</head>
+<body>
+
+<div class="top-title">Life Upgrade App Pro</div>
+
+<div class="container">
+    <div id="loginPage" class="page active">
+        <h2 style="text-align:center;">เข้าสู่ระบบ</h2>
+        <input type="email" id="loginEmail" placeholder="อีเมล">
+        <input type="password" id="loginPass" placeholder="รหัสผ่าน">
+        <button onclick="login()">เข้าสู่ระบบ</button>
+        <button class="btn-secondary" onclick="showPage('registerPage')">สมัครสมาชิก</button>
+    </div>
+
+    <div id="registerPage" class="page">
+        <h2>สมัครสมาชิก</h2>
+        <input type="email" id="regEmail" placeholder="อีเมล">
+        <input type="password" id="regPass" placeholder="รหัสผ่าน">
+        <button onclick="register()">ยืนยันสมัคร</button>
+        <button class="btn-secondary" onclick="showPage('loginPage')">กลับ</button>
+    </div>
+
+    <div id="menuPage" class="page">
+        <h3 id="userWelcome">สวัสดี!</h3>
+        <div class="card" onclick="showPage('moneyPage')">💰 บันทึกรายรับ-รายจ่าย</div>
+        <div class="card" onclick="showPage('healthPage')">🏃 สุขภาพ & แคลอรี่</div>
+        <div class="card" onclick="showPage('summaryPage')">📊 สรุปผล & กราฟรายเดือน</div>
+        <button style="background:#ff4b2b" onclick="logout()">ออกจากระบบ</button>
+    </div>
+
+    <div id="moneyPage" class="page">
+        <h3>💰 บันทึกการเงิน</h3>
+        <input type="date" id="moneyDate">
+        <select id="moneyType">
+            <option value="income">รายรับ (+)</option>
+            <option value="expense">รายจ่าย (-)</option>
+        </select>
+        <input type="number" id="moneyAmount" placeholder="จำนวนเงิน">
+        <input type="text" id="moneyNote" placeholder="รายละเอียด">
+        <button onclick="saveTransaction('money')">บันทึกรายการ</button>
+        <button class="btn-secondary" onclick="showPage('menuPage')">กลับ</button>
+    </div>
+
+    <div id="healthPage" class="page">
+        <h3>🏃 สุขภาพ & แคลอรี่</h3>
+        <input type="date" id="healthDate">
+        <div style="background:#f0f9ff; padding:15px; border-radius:10px; margin-top:10px;">
+            <label style="font-size:14px;">เลือกอาหารเพื่อคำนวณแคลอรี่:</label>
+            <select id="foodSelect" onchange="updateFoodCal()">
+                <option value="0">-- เลือกเมนูอาหาร --</option>
+                <option value="350">ข้าวมันไก่ (350)</option>
+                <option value="450">กะเพราไข่ดาว (450)</option>
+                <option value="120">ส้มตำ (120)</option>
+                <option value="600">ผัดไทย (600)</option>
+                <option value="200">แกงจืด (200)</option>
+                <option value="custom">ระบุเอง...</option>
+            </select>
+            <input type="number" id="eatCal" placeholder="kcal">
+            <button class="btn-add" onclick="addCalToTotal()">➕ เพิ่มแคลอรี่รายการนี้</button>
+        </div>
+        <div class="summary-box">
+            <div class="stat">สะสมวันนี้<br><b id="displayTodayCal" style="color:var(--primary); font-size:18px;">0</b> kcal</div>
+            <div class="stat">จำนวนก้าว<br><input type="number" id="walkStep" placeholder="ก้าว" style="margin:0; padding:5px;"></div>
+        </div>
+        <button onclick="saveTransaction('health')">บันทึกข้อมูลวันนี้</button>
+        <button class="btn-secondary" onclick="showPage('menuPage')">กลับ</button>
+    </div>
+
+    <div id="summaryPage" class="page">
+        <h3>📊 สรุปรายเดือน</h3>
+        <input type="month" id="searchMonth" onchange="renderSummary()">
+        <canvas id="monthlyChart"></canvas>
+        <div id="monthlyResult" class="summary-box"></div>
+        <hr>
+        <h4>ประวัติย้อนหลัง</h4>
+        <div id="historyList"></div>
+        <button class="btn-secondary" onclick="showPage('menuPage')">กลับ</button>
+    </div>
+</div>
+
+<script>
+    let users = JSON.parse(localStorage.getItem("users_v3")) || [];
+    let currentUser = JSON.parse(sessionStorage.getItem("currentSession")) || null;
+    let tempTodayCal = 0;
+    let myChart = null;
+
+    window.onload = () => {
+        if(currentUser) {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('moneyDate').value = today;
+            document.getElementById('healthDate').value = today;
+            document.getElementById('searchMonth').value = today.substring(0,7);
+            showPage('menuPage');
+        }
+    };
+
+    function showPage(id) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        if(id === 'menuPage') document.getElementById('userWelcome').innerText = `สวัสดี: ${currentUser.email}`;
+        if(id === 'summaryPage') renderSummary();
+    }
+
+    // AUTH
+    function register() {
+        const email = document.getElementById("regEmail").value, pass = document.getElementById("regPass").value;
+        if(!email || !pass) return alert("กรอกข้อมูลให้ครบ");
+        if(users.find(u => u.email === email)) return alert("อีเมลนี้ซ้ำ");
+        users.push({ email, pass, logs: [] });
+        localStorage.setItem("users_v3", JSON.stringify(users));
+        alert("สำเร็จ!"); showPage('loginPage');
+    }
+
+    function login() {
+        const email = document.getElementById("loginEmail").value, pass = document.getElementById("loginPass").value;
+        const user = users.find(u => u.email === email && u.pass === pass);
+        if(user) { currentUser = user; sessionStorage.setItem("currentSession", JSON.stringify(user)); showPage('menuPage'); }
+        else alert("ผิดพลาด");
+    }
+
+    function logout() { sessionStorage.clear(); location.reload(); }
+
+    // HEALTH LOGIC
+    function updateFoodCal() {
+        const s = document.getElementById('foodSelect'), c = document.getElementById('eatCal');
+        if(s.value === "custom") { c.value = ""; c.readOnly = false; c.focus(); }
+        else { c.value = s.value; c.readOnly = true; }
+    }
+
+    function addCalToTotal() {
+        const val = parseFloat(document.getElementById('eatCal').value) || 0;
+        if(val <= 0) return;
+        tempTodayCal += val;
+        document.getElementById('displayTodayCal').innerText = tempTodayCal;
+        document.getElementById('foodSelect').value = "0";
+        document.getElementById('eatCal').value = "";
+    }
+
+    // SAVE LOGS
+    function saveTransaction(type) {
+        const date = document.getElementById(type === 'money' ? 'moneyDate' : 'healthDate').value;
+        if(!date) return alert("เลือกวันที่");
+
+        let dayLog = currentUser.logs.find(l => l.date === date);
+        if(!dayLog) {
+            dayLog = { date, income: 0, expense: 0, kcal: 0, steps: 0, details: [] };
+            currentUser.logs.push(dayLog);
+        }
+
+        if(type === 'money') {
+            const amt = parseFloat(document.getElementById('moneyAmount').value) || 0;
+            const mType = document.getElementById('moneyType').value;
+            const note = document.getElementById('moneyNote').value || "ไม่ระบุ";
+            if(mType === 'income') dayLog.income += amt; else dayLog.expense += amt;
+            dayLog.details.push(`${mType==='income'?'+':'-'} ${note} (${amt})`);
+        } else {
+            dayLog.kcal += tempTodayCal;
+            dayLog.steps += parseFloat(document.getElementById('walkStep').value) || 0;
+            tempTodayCal = 0; document.getElementById('displayTodayCal').innerText = "0";
+        }
+
+        const idx = users.findIndex(u => u.email === currentUser.email);
+        users[idx] = currentUser;
+        localStorage.setItem("users_v3", JSON.stringify(users));
+        sessionStorage.setItem("currentSession", JSON.stringify(currentUser));
+        alert("บันทึกสำเร็จ"); showPage('menuPage');
+    }
+
+    // SUMMARY & CHART
+    function renderSummary() {
+        const target = document.getElementById('searchMonth').value;
+        const monthLogs = currentUser.logs.filter(l => l.date.startsWith(target)).sort((a,b) => a.date.localeCompare(b.date));
+        
+        let inc = 0, exp = 0, steps = 0;
+        const labels = [], dataInc = [], dataExp = [];
+
+        document.getElementById('historyList').innerHTML = "";
+        monthLogs.forEach(l => {
+            inc += l.income; exp += l.expense; steps += l.steps;
+            labels.push(l.date.split('-')[2]); // เอาแค่วันที่
+            dataInc.push(l.income);
+            dataExp.push(l.expense);
+
+            let div = document.createElement('div');
+            div.className = 'history-item';
+            div.innerHTML = `<b>${l.date}</b> | กิน: ${l.kcal} kcal | เดิน: ${l.steps} | รายละเอียด: ${l.details.join(', ')}`;
+            document.getElementById('historyList').appendChild(div);
+        });
+
+        document.getElementById('monthlyResult').innerHTML = `
+            <div class="stat">รายรับ<br><b style="color:green">${inc}</b></div>
+            <div class="stat">รายจ่าย<br><b style="color:red">${exp}</b></div>
+            <div class="stat">คงเหลือ<br><b>${inc-exp}</b></div>
+            <div class="stat">ก้าวรวม<br>👣 ${steps}</div>
+        `;
+
+        // วาดกราฟ
+        const ctx = document.getElementById('monthlyChart').getContext('2d');
+        if(myChart) myChart.destroy();
+        myChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [
+                    { label: 'รายรับ', data: dataInc, backgroundColor: '#28a745' },
+                    { label: 'รายจ่าย', data: dataExp, backgroundColor: '#ff4b2b' }
+                ]
+            },
+            options: { responsive: true, scales: { y: { beginAtZero: true } } }
+        });
+    }
+</script>
+
+</body>
+</html>
